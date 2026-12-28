@@ -65,25 +65,28 @@
               </div>
             </div>
 
-            <div class="cube-stage" id="cube-stage" aria-label="可拖动旋转视角的魔方">
+            <div class="cube-stage" id="cube-stage" aria-label="贴纸上滑动转动魔方层，魔方外围拖动旋转视角">
               <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
               <div class="float-star star-one">✦</div><div class="float-star star-two">✧</div>
               <div id="cube" class="cube" role="img" aria-label="三阶魔方"></div>
-              <span class="drag-tip"><span>✥</span> 拖一拖，换个角度</span>
+              <span class="drag-tip"><span>✥</span> 贴纸上滑动转层 · 外围拖动转视角</span>
             </div>
 
             <div class="move-controls">
-              <div class="controls-heading"><span><b class="heading-icon">✦</b> 选择一层来转</span><span class="controls-caption">顺时针或逆时针</span></div>
-              <div class="face-row" id="face-row" aria-label="选择魔方面"></div>
-              <div class="layer-row">
-                <span class="layer-label">转动层</span>
-                <div class="layer-options" id="layer-options" role="group" aria-label="选择转动层"></div>
-                <div class="turn-buttons">
-                  <button type="button" id="turn-ccw" class="turn-button" aria-label="逆时针转动所选层"><span>↶</span> 逆时针</button>
-                  <button type="button" id="turn-cw" class="turn-button primary" aria-label="顺时针转动所选层"><span>↻</span> 顺时针</button>
+              <div class="gesture-prompt"><span class="prompt-icon">↗</span><span><b>直接在魔方贴纸上滑动</b><small>滑哪一块就转哪一层；从魔方外面拖动可旋转视角</small></span></div>
+              <details class="manual-controls">
+                <summary>使用按钮辅助操作</summary>
+                <div class="controls-heading"><span><b class="heading-icon">✦</b> 选择一层来转</span><span class="controls-caption">顺时针或逆时针</span></div>
+                <div class="face-row" id="face-row" aria-label="选择魔方面"></div>
+                <div class="layer-row">
+                  <span class="layer-label">转动层</span>
+                  <div class="layer-options" id="layer-options" role="group" aria-label="选择转动层"></div>
+                  <div class="turn-buttons">
+                    <button type="button" id="turn-ccw" class="turn-button" aria-label="逆时针转动所选层"><span>↶</span> 逆时针</button>
+                    <button type="button" id="turn-cw" class="turn-button primary" aria-label="顺时针转动所选层"><span>↻</span> 顺时针</button>
+                  </div>
                 </div>
-              </div>
-              <div class="notation-hint"><span>小提示</span> 选面、选层，再点方向；也可以拖动魔方看看不同角度。</div>
+              </details>
             </div>
           </section>
 

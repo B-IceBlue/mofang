@@ -71,7 +71,7 @@
       cubie.dataset.piece = piece.id;
       cubie.style.setProperty('--px', `${piece.x * width}px`);
       cubie.style.setProperty('--py', `${-piece.y * width}px`);
-      cubie.style.setProperty('--pz', `${(piece.z - mid) * width}px`);
+      cubie.style.setProperty('--pz', `${piece.z * width}px`);
       cubie.style.transform = 'translate(-50%, -50%) translate3d(var(--px), var(--py), var(--pz))';
       for (const [face, color] of Object.entries(piece.stickers)) {
         const sticker = document.createElement('span');
@@ -96,31 +96,63 @@
     return cross.map((value, index) => direction * value + axis[index] * dot);
   }
 
-  function applyMove(move) {
+  function cross(a, b) {
+    return [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0],
+    ];
+  }
+
+  function dot(a, b) {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+
+  function rotateX(vector, degrees) {
+    const angle = degrees * Math.PI / 180;
+    const cosine = Math.cos(angle);
+    const sine = Math.sin(angle);
+    return [vector[0], vector[1] * cosine - vector[2] * sine, vector[1] * sine + vector[2] * cosine];
+  }
+
+  function rotateY(vector, degrees) {
+    const angle = degrees * Math.PI / 180;
+    const cosine = Math.cos(angle);
+    const sine = Math.sin(angle);
+    return [vector[0] * cosine + vector[2] * sine, vector[1], -vector[0] * sine + vector[2] * cosine];
+  }
+
+  function screenDeltaToLocal(dx, dy) {
+    return rotateX(rotateY([dx, -dy, 0], -yaw), -pitch);
+  }
+
+  function isInMoveLayer(piece, face, layer) {
+    const axis = AXES[face];
+    const coordinate = axis[0] ? piece.x : axis[1] ? piece.y : piece.z;
+    const layerCoordinate = (size - 1) / 2 - (layer - 1);
+    return Math.round(coordinate * Math.sign(axis.find((value) => value !== 0)) * 2) / 2
+      === Math.round(layerCoordinate * 2) / 2;
+  }
+
+  function applyMove(move, render = true) {
     const [face, layer, clockwise] = move;
     const axis = AXES[face];
-    const mid = (size - 1) / 2;
-    const layerCoordinate = mid - (layer - 1);
     const direction = clockwise ? -1 : 1;
     for (const piece of pieces) {
-      const coordinate = axis[0] ? piece.x : axis[1] ? piece.y : piece.z;
-      if (Math.round(coordinate * Math.sign(axis.find((value) => value !== 0)) * 2) / 2 !== Math.round(layerCoordinate * 2) / 2) continue;
+      if (!isInMoveLayer(piece, face, layer)) continue;
       let position = [piece.x, piece.y, piece.z];
       let stickers = piece.stickers;
-      for (let quarter = 0; quarter < 1; quarter += 1) {
-        position = rotateVector(position, axis, direction);
-        const rotated = {};
-        for (const [stickerFace, color] of Object.entries(stickers)) {
-          const normal = AXES[stickerFace];
-          const newNormal = rotateVector(normal, axis, direction);
-          rotated[NORMAL_FACE[newNormal.join(',')]] = color;
-        }
-        stickers = rotated;
+      position = rotateVector(position, axis, direction);
+      const rotated = {};
+      for (const [stickerFace, color] of Object.entries(stickers)) {
+        const normal = AXES[stickerFace];
+        const newNormal = rotateVector(normal, axis, direction);
+        rotated[NORMAL_FACE[newNormal.join(',')]] = color;
       }
       [piece.x, piece.y, piece.z] = position;
-      piece.stickers = stickers;
+      piece.stickers = rotated;
     }
-    renderCube();
+    if (render) renderCube();
   }
 
   function turn(face, layer, clockwise, record = true) {
@@ -129,7 +161,7 @@
     if (record) {
       history.push(move);
       redoStack = [];
-      if (mode === 'levels') startTimer();
+      startTimer();
       checkLevel();
     }
     updateControls();
@@ -196,23 +228,24 @@
   function scramble(moves = randomScramble()) {
     history = [];
     redoStack = [];
+    clearTimer();
     for (const move of moves) {
-      applyMove(move);
+      applyMove(move, false);
       history.push(move);
     }
-    if (mode === 'levels') startTimer();
     renderCube();
     updateControls();
     toast('魔方打乱啦，来试试吧！');
   }
 
   function resetCube() {
+    clearTimer();
     pieces = createPieces();
     history = [];
     redoStack = [];
     if (mode === 'levels' && activeLevel) {
       for (const move of activeLevel.scramble) {
-        applyMove(move);
+        applyMove(move, false);
         history.push(move);
       }
     }
@@ -262,6 +295,13 @@
     }, 500);
   }
 
+  function clearTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = null;
+    timerStarted = Date.now();
+    $('#timer').textContent = '00:00';
+  }
+
   function chooseLevel(level) {
     mode = 'levels';
     activeLevel = level;
@@ -272,18 +312,15 @@
     pieces = createPieces();
     targetPattern = null;
     if (level.targetMoves) {
-      for (const move of level.targetMoves) applyMove(move);
+      for (const move of level.targetMoves) applyMove(move, false);
       targetPattern = frontFacePattern();
       pieces = createPieces();
     }
     for (const move of level.scramble) {
-      applyMove(move);
+      applyMove(move, false);
       history.push(move);
     }
-    timerStarted = Date.now();
-    $('#timer').textContent = '00:00';
-    if (timerInterval) clearInterval(timerInterval);
-    timerInterval = null;
+    clearTimer();
     buildLayerControls();
     renderCube();
     updateMode();
@@ -323,6 +360,72 @@
     $('#timer-label').textContent = mode === 'levels' ? '挑战时间' : '转转时间';
   }
 
+  function getGestureSpec(sticker, cubieElement, dx, dy) {
+    const face = [...sticker.classList].find((name) => name.startsWith('face-'))?.slice(5);
+    if (!face || !AXES[face]) return null;
+    const piece = pieces.find((candidate) => candidate.id === cubieElement.dataset.piece);
+    if (!piece) return null;
+    const normal = AXES[face];
+    const swipe = screenDeltaToLocal(dx, dy);
+    const tangent = swipe.map((value, index) => Math.abs(normal[index]) > 0 ? 0 : value);
+    const tangentIndex = tangent.reduce((best, value, index) => Math.abs(value) > Math.abs(tangent[best]) ? index : best, 0);
+    if (Math.abs(tangent[tangentIndex]) < 1e-6) return null;
+    const swipeAxis = [0, 0, 0];
+    swipeAxis[tangentIndex] = Math.sign(tangent[tangentIndex]);
+    const rotationAxis = cross(normal, swipeAxis);
+    const turnFace = NORMAL_FACE[rotationAxis.join(',')];
+    if (!turnFace) return null;
+    const layer = Math.round((size - 1) / 2 - dot([piece.x, piece.y, piece.z], rotationAxis)) + 1;
+    const radius = [piece.x, piece.y, piece.z].map((value, index) => value - rotationAxis[index] * dot([piece.x, piece.y, piece.z], rotationAxis));
+    const rotationSign = Math.sign(dot(cross(rotationAxis, radius), swipeAxis));
+    if (!rotationSign) return null;
+    return { face: turnFace, layer, axis: rotationAxis, tangent: swipeAxis, rotationSign };
+  }
+
+  function gestureProgress(spec, dx, dy) {
+    return dot(screenDeltaToLocal(dx, dy), spec.tangent);
+  }
+
+  function transformForRotation(axis, degrees) {
+    return `translate(-50%, -50%) rotate3d(${axis.join(',')}, ${degrees}deg) translate3d(var(--px), var(--py), var(--pz))`;
+  }
+
+  function previewGesture(spec, progress) {
+    const width = Math.min(56, 270 / size);
+    const angle = spec.rotationSign * progress / (width * .85) * 90;
+    const axisFace = NORMAL_FACE[spec.axis.join(',')];
+    for (const element of cube.querySelectorAll('.cubie')) {
+      const piece = pieces.find((candidate) => candidate.id === element.dataset.piece);
+      if (!piece || !isInMoveLayer(piece, axisFace, spec.layer)) continue;
+      element.style.transition = 'none';
+      element.style.transform = transformForRotation(spec.axis, angle);
+    }
+  }
+
+  function finishGesture(spec, progress) {
+    const clockwise = spec.rotationSign * progress < 0;
+    const move = [spec.face, spec.layer, clockwise];
+    const degrees = clockwise ? -90 : 90;
+    const axisFace = NORMAL_FACE[spec.axis.join(',')];
+    const movingElements = [];
+    for (const element of cube.querySelectorAll('.cubie')) {
+      const piece = pieces.find((candidate) => candidate.id === element.dataset.piece);
+      if (piece && isInMoveLayer(piece, axisFace, spec.layer)) movingElements.push(element);
+    }
+    for (const element of movingElements) {
+      element.style.transition = 'transform .14s cubic-bezier(.2,.75,.25,1)';
+      element.style.transform = transformForRotation(spec.axis, degrees);
+    }
+    applyMove(move, false);
+    history.push(move);
+    redoStack = [];
+    startTimer();
+    updateControls();
+    checkLevel();
+    playSound(clockwise ? 520 : 430);
+    window.setTimeout(renderCube, 160);
+  }
+
   function setSize(nextSize) {
     size = nextSize;
     activeLevel = null;
@@ -332,10 +435,7 @@
     redoStack = [];
     buildLayerControls();
     renderCube();
-    timerStarted = Date.now();
-    $('#timer').textContent = '00:00';
-    if (timerInterval) clearInterval(timerInterval);
-    timerInterval = null;
+    clearTimer();
     updateMode();
   }
 
@@ -381,11 +481,11 @@
   $('#reset-button').addEventListener('click', resetCube);
   $('#undo-button').addEventListener('click', () => {
     const move = history.pop();
-    if (move) { applyMove(inverse(move)); redoStack.push(move); updateControls(); checkLevel(); }
+    if (move) { applyMove(inverse(move)); redoStack.push(move); startTimer(); updateControls(); checkLevel(); }
   });
   $('#redo-button').addEventListener('click', () => {
     const move = redoStack.pop();
-    if (move) { applyMove(move); history.push(move); updateControls(); checkLevel(); }
+    if (move) { applyMove(move); history.push(move); startTimer(); updateControls(); checkLevel(); }
   });
   $('#copy-button').addEventListener('click', async () => {
     const notation = history.map(([face, layer, clockwise]) => `${face}${layer > 1 ? layer : ''}${clockwise ? '' : "'"}`).join(' ') || '（空）';
@@ -401,8 +501,7 @@
     mode = button.dataset.mode;
     if (mode === 'free') {
       activeLevel = null;
-      if (timerInterval) clearInterval(timerInterval);
-      timerInterval = null;
+      clearTimer();
     }
     updateMode();
   }));
@@ -414,19 +513,59 @@
   });
 
   let pointerStart = null;
+  let gestureAnimating = false;
   stage.addEventListener('pointerdown', (event) => {
-    if (event.target.closest('button, select')) return;
-    pointerStart = { x: event.clientX, y: event.clientY, yaw, pitch, pointerId: event.pointerId };
+    if (gestureAnimating || event.target.closest('button, select, summary')) return;
+    const sticker = event.target.closest('.sticker');
+    const cubieElement = sticker?.closest('.cubie');
+    pointerStart = {
+      x: event.clientX,
+      y: event.clientY,
+      yaw,
+      pitch,
+      pointerId: event.pointerId,
+      sticker,
+      cubieElement,
+      isCubeGesture: Boolean(sticker && cubieElement),
+      spec: null,
+    };
     stage.setPointerCapture(event.pointerId);
   });
   stage.addEventListener('pointermove', (event) => {
     if (!pointerStart || pointerStart.pointerId !== event.pointerId) return;
-    yaw = pointerStart.yaw + (event.clientX - pointerStart.x) * .65;
-    pitch = Math.max(-65, Math.min(65, pointerStart.pitch - (event.clientY - pointerStart.y) * .55));
+    const dx = event.clientX - pointerStart.x;
+    const dy = event.clientY - pointerStart.y;
+    if (pointerStart.isCubeGesture) {
+      if (!pointerStart.spec && Math.hypot(dx, dy) > 7) {
+        pointerStart.spec = getGestureSpec(pointerStart.sticker, pointerStart.cubieElement, dx, dy);
+      }
+      if (pointerStart.spec) previewGesture(pointerStart.spec, gestureProgress(pointerStart.spec, dx, dy));
+      return;
+    }
+    yaw = pointerStart.yaw + dx * .65;
+    pitch = Math.max(-65, Math.min(65, pointerStart.pitch - dy * .55));
     cube.style.transform = `rotateX(${pitch}deg) rotateY(${yaw}deg)`;
   });
-  stage.addEventListener('pointerup', () => { pointerStart = null; });
-  stage.addEventListener('pointercancel', () => { pointerStart = null; });
+  stage.addEventListener('pointerup', (event) => {
+    if (!pointerStart || pointerStart.pointerId !== event.pointerId) return;
+    const dx = event.clientX - pointerStart.x;
+    const dy = event.clientY - pointerStart.y;
+    if (pointerStart.spec) {
+      const progress = gestureProgress(pointerStart.spec, dx, dy);
+      if (Math.abs(progress) > 12) {
+        gestureAnimating = true;
+        finishGesture(pointerStart.spec, progress);
+        window.setTimeout(() => { gestureAnimating = false; }, 170);
+      } else {
+        renderCube();
+      }
+    }
+    pointerStart = null;
+  });
+  stage.addEventListener('pointercancel', () => {
+    if (pointerStart?.spec) renderCube();
+    pointerStart = null;
+  });
 
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
