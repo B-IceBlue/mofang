@@ -377,8 +377,7 @@
     if (!turnFace) return null;
     const layer = Math.round((size - 1) / 2 - dot([piece.x, piece.y, piece.z], rotationAxis)) + 1;
     const radius = [piece.x, piece.y, piece.z].map((value, index) => value - rotationAxis[index] * dot([piece.x, piece.y, piece.z], rotationAxis));
-    const verticalSwipeCorrection = Math.abs(dy) > Math.abs(dx) ? -1 : 1;
-    const rotationSign = Math.sign(dot(cross(rotationAxis, radius), swipeAxis)) * verticalSwipeCorrection;
+    const rotationSign = Math.sign(dot(cross(rotationAxis, radius), swipeAxis));
     if (!rotationSign) return null;
     return { face: turnFace, layer, axis: rotationAxis, tangent: swipeAxis, rotationSign };
   }
@@ -388,7 +387,9 @@
   }
 
   function transformForRotation(axis, degrees) {
-    return `translate(-50%, -50%) rotate3d(${axis.join(',')}, ${degrees}deg) translate3d(var(--px), var(--py), var(--pz))`;
+    // The model uses positive Y upward, while CSS 3D coordinates use positive Y downward.
+    const cssAxis = [-axis[0], axis[1], -axis[2]];
+    return `translate(-50%, -50%) rotate3d(${cssAxis.join(',')}, ${degrees}deg) translate3d(var(--px), var(--py), var(--pz))`;
   }
 
   function previewGesture(spec, progress) {

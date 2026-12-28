@@ -1,4 +1,4 @@
-const CACHE_NAME = 'twisty-planet-v3';
+const CACHE_NAME = 'twisty-planet-v5';
 const APP_FILES = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon.svg', './apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
