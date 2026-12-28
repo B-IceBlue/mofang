@@ -1,0 +1,13 @@
+{
+  "name": "转转星球 · 口袋魔方",
+  "short_name": "转转星球",
+  "description": "一款可爱又好玩的口袋魔方，随时转一转。",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#faf7f1",
+  "theme_color": "#faf7f1",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#faf7f1">
+    <meta name="description" content="一款可爱又好玩的口袋魔方，随时转一转。">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="转转星球">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <title>转转星球 · 口袋魔方</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="转转星球首页">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          <span><strong>转转星球</strong><small>TWISTY PLANET</small></span>
+        </a>
+        <div class="topbar-actions">
+          <button class="icon-button" id="sound-toggle" type="button" aria-label="关闭音效" title="音效">♫</button>
+          <button class="icon-button" id="install-button" type="button" aria-label="安装应用" title="安装应用" hidden>↓</button>
+          <button class="avatar" type="button" aria-label="小星球吉祥物">✦</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="welcome-row">
+          <div>
+            <p class="eyebrow"><span class="sparkle">✦</span> 准备好转个不停了吗？</p>
+            <h1>今天想玩点<span>什么？</span></h1>
+          </div>
+          <div class="streak-pill"><span>☀</span> 慢慢来，每一步都很棒</div>
+        </section>
+
+        <nav class="mode-switch" aria-label="选择游戏模式">
+          <button class="mode-button active" type="button" data-mode="free"><span>◈</span> 自由转转</button>
+          <button class="mode-button" type="button" data-mode="levels"><span>✧</span> 闯关冒险</button>
+        </nav>
+
+        <div class="play-layout">
+          <section class="cube-card" aria-label="魔方操作区">
+            <div class="cube-card-top">
+              <div class="size-picker-wrap">
+                <span class="mini-label">我的魔方</span>
+                <label class="size-picker">
+                  <select id="size-select" aria-label="魔方阶数">
+                    <option value="2">2 阶</option>
+                    <option value="3" selected>3 阶</option>
+                    <option value="4">4 阶</option>
+                    <option value="5">5 阶</option>
+                  </select>
+                  <span aria-hidden="true">⌄</span>
+                </label>
+              </div>
+              <div class="timer-wrap"><span class="mini-label" id="timer-label">转转时间</span><strong id="timer">00:00</strong></div>
+              <div class="cube-actions">
+                <button class="tiny-button" id="undo-button" type="button" aria-label="撤销" title="撤销">↶</button>
+                <button class="tiny-button" id="redo-button" type="button" aria-label="重做" title="重做">↷</button>
+                <button class="tiny-button" id="reset-button" type="button" aria-label="重置魔方" title="重置">⟲</button>
+              </div>
+            </div>
+
+            <div class="cube-stage" id="cube-stage" aria-label="可拖动旋转视角的魔方">
+              <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+              <div class="float-star star-one">✦</div><div class="float-star star-two">✧</div>
+              <div id="cube" class="cube" role="img" aria-label="三阶魔方"></div>
+              <span class="drag-tip"><span>✥</span> 拖一拖，换个角度</span>
+            </div>
+
+            <div class="move-controls">
+              <div class="controls-heading"><span><b class="heading-icon">✦</b> 选择一层来转</span><span class="controls-caption">顺时针或逆时针</span></div>
+              <div class="face-row" id="face-row" aria-label="选择魔方面"></div>
+              <div class="layer-row">
+                <span class="layer-label">转动层</span>
+                <div class="layer-options" id="layer-options" role="group" aria-label="选择转动层"></div>
+                <div class="turn-buttons">
+                  <button type="button" id="turn-ccw" class="turn-button" aria-label="逆时针转动所选层"><span>↶</span> 逆时针</button>
+                  <button type="button" id="turn-cw" class="turn-button primary" aria-label="顺时针转动所选层"><span>↻</span> 顺时针</button>
+                </div>
+              </div>
+              <div class="notation-hint"><span>小提示</span> 选面、选层，再点方向；也可以拖动魔方看看不同角度。</div>
+            </div>
+          </section>
+
+          <aside class="side-panel">
+            <section class="mode-panel free-panel" id="free-panel">
+              <div class="panel-heading"><div><span class="eyebrow">YOUR LITTLE PLAYGROUND</span><h2>自由玩耍</h2></div><span class="round-icon mint">☁</span></div>
+              <p class="panel-copy">没有计时，也没有规则。想怎么转，就怎么转！</p>
+              <button id="scramble-button" class="big-button" type="button"><span>✺</span> 帮我打乱一下 <span class="button-arrow">→</span></button>
+              <div class="quick-actions">
+                <button type="button" class="quick-action" id="solve-button"><span class="quick-icon lilac">✧</span><span><b>重新开始</b><small>回到彩色小方块</small></span><span class="quick-arrow">›</span></button>
+                <button type="button" class="quick-action" id="copy-button"><span class="quick-icon peach">⌘</span><span><b>复制转动记录</b><small id="move-count">还没有转动哦</small></span><span class="quick-arrow">›</span></button>
+              </div>
+              <div class="quote-card"><span class="quote-star">✦</span><p>“每一次转动，<br>都是新的小惊喜。”</p><span class="quote-doodle">⌁</span></div>
+            </section>
+
+            <section class="mode-panel levels-panel" id="levels-panel" hidden>
+              <div class="panel-heading"><div><span class="eyebrow">A TINY CUBE ADVENTURE</span><h2>关卡冒险</h2></div><span class="round-icon peach">🏁</span></div>
+              <p class="panel-copy">跟着小星球的挑战，把魔方恢复原样吧！</p>
+              <div class="level-list" id="level-list"></div>
+              <div class="level-current" id="level-current"><span class="current-icon">✦</span><span><b>选择一关开始冒险</b><small>每一小步都算数</small></span></div>
+              <div class="target-card" id="target-card" hidden><span>照着小图案，拼出魔方前面这一面</span><div class="target-grid" id="target-grid"></div></div>
+            </section>
+
+            <section class="palette-card">
+              <div class="palette-top"><span class="mini-label">今天的好心情</span><span>✦</span></div>
+              <div class="palette-dots" aria-label="魔方颜色"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <p>转一转，烦恼也会变成<br><strong>整整齐齐的小方块。</strong></p>
+            </section>
+            <p class="footer-note">用一点点耐心，拼出大大的快乐 <span>♡</span></p>
+          </aside>
+        </div>
+      </main>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>
