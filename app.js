@@ -377,7 +377,8 @@
     if (!turnFace) return null;
     const layer = Math.round((size - 1) / 2 - dot([piece.x, piece.y, piece.z], rotationAxis)) + 1;
     const radius = [piece.x, piece.y, piece.z].map((value, index) => value - rotationAxis[index] * dot([piece.x, piece.y, piece.z], rotationAxis));
-    const rotationSign = Math.sign(dot(cross(rotationAxis, radius), swipeAxis));
+    const verticalSwipeCorrection = Math.abs(dy) > Math.abs(dx) ? -1 : 1;
+    const rotationSign = Math.sign(dot(cross(rotationAxis, radius), swipeAxis)) * verticalSwipeCorrection;
     if (!rotationSign) return null;
     return { face: turnFace, layer, axis: rotationAxis, tangent: swipeAxis, rotationSign };
   }
