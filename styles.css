@@ -56,7 +56,7 @@ h1 span { color: var(--purple); }
 .cube-actions { display: flex; gap: 5px; }
 .tiny-button { width: 31px; height: 31px; border: 1px solid #eee9e4; border-radius: 9px; background: white; color: #908798; font-size: 19px; line-height: 1; cursor: pointer; }
 .tiny-button:disabled { opacity: .35; cursor: default; }
-.cube-stage { height: 316px; position: relative; display: grid; place-items: center; overflow: hidden; perspective: 950px; background: radial-gradient(ellipse at 50% 53%, #f5effd 0%, #fbf8fe 35%, #fffefa 70%); touch-action: none; }
+.cube-stage { height: 340px; position: relative; display: grid; place-items: center; overflow: hidden; perspective: 950px; background: radial-gradient(ellipse at 50% 53%, #f5effd 0%, #fbf8fe 35%, #fffefa 70%); touch-action: none; }
 .cube-stage::after { position: absolute; bottom: 45px; left: 50%; width: 190px; height: 32px; border-radius: 50%; background: #83729c1c; filter: blur(13px); content: ''; transform: translateX(-50%); }
 .orbit { position: absolute; width: 234px; height: 234px; border: 1px dashed #e1d5ed; border-radius: 50%; opacity: .7; pointer-events: none; }
 .orbit-two { width: 276px; height: 166px; transform: rotate(-23deg); border-color: #eee1d7; }
@@ -151,7 +151,7 @@ h1 span { color: var(--purple); }
   .welcome-row { padding: 25px 1px 19px; }
   .streak-pill { display: none; }
   .play-layout { grid-template-columns: 1fr; gap: 14px; }
-  .cube-stage { height: 305px; }
+  .cube-stage { height: 325px; }
   .side-panel { display: grid; grid-template-columns: 1fr; }
   .mode-panel { padding: 16px; }
   .palette-card, .footer-note { display: none; }
@@ -162,7 +162,7 @@ h1 span { color: var(--purple); }
   .cube-card-top { padding: 12px 12px 9px; gap: 9px; }
   .size-picker-wrap { gap: 5px; }.mini-label { font-size: 9px; }.size-picker select { padding-left: 7px; }
   .cube-actions { gap: 3px; }.tiny-button { width: 28px; height: 29px; }
-  .cube-stage { height: 282px; }
+  .cube-stage { height: clamp(300px, 42vh, 360px); }
   .orbit { width: 205px; height: 205px; }.orbit-two { width: 240px; height: 148px; }
   .move-controls { padding: 12px 11px 14px; }
   .face-row { gap: 4px; }.face-button { font-size: 9px; }.face-button i { margin-right: 2px; width: 8px; height: 8px; }

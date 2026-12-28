@@ -25,6 +25,7 @@
   let selectedLayer = 1;
   let yaw = -34;
   let pitch = -24;
+  let zoom = .85;
   let history = [];
   let redoStack = [];
   let mode = 'free';
@@ -58,13 +59,11 @@
   }
 
   function renderCube() {
-    const width = Math.min(56, 270 / size);
-    cube.style.setProperty('--unit', `${width}px`);
-    cube.style.setProperty('--cube-size', String(size));
+    updateCubeSizing();
     cube.style.transform = `rotateX(${pitch}deg) rotateY(${yaw}deg)`;
     cube.setAttribute('aria-label', `${size} 阶魔方`);
     const fragment = document.createDocumentFragment();
-    const mid = (size - 1) / 2;
+    const width = Number.parseFloat(cube.style.getPropertyValue('--unit'));
     for (const piece of pieces) {
       const cubie = document.createElement('div');
       cubie.className = 'cubie';
@@ -84,6 +83,41 @@
     }
     cube.replaceChildren(fragment);
     updateControls();
+  }
+
+  function fittedCubeSide() {
+    const stageWidth = stage.clientWidth || 270;
+    const stageHeight = stage.clientHeight || 316;
+    const yawRadians = yaw * Math.PI / 180;
+    const pitchRadians = pitch * Math.PI / 180;
+    const horizontalProjection = Math.abs(Math.cos(yawRadians)) + Math.abs(Math.sin(yawRadians));
+    const verticalProjection = Math.abs(Math.sin(pitchRadians) * Math.sin(yawRadians))
+      + Math.abs(Math.cos(pitchRadians))
+      + Math.abs(Math.sin(pitchRadians) * Math.cos(yawRadians));
+    const perspectiveMargin = 1.08;
+    return Math.max(48, Math.min(
+      270,
+      (stageWidth - 28) / (horizontalProjection * perspectiveMargin),
+      (stageHeight - 68) / (verticalProjection * perspectiveMargin),
+    ));
+  }
+
+  function updateCubeSizing(shrinkOnly = false, immediate = false) {
+    const fittedUnit = fittedCubeSide() / size;
+    const baseUnit = Math.min(56, 270 / size, fittedUnit);
+    const unit = Math.max(12, Math.min(fittedUnit, baseUnit * zoom));
+    const currentUnit = Number.parseFloat(cube.style.getPropertyValue('--unit'));
+    const nextUnit = shrinkOnly && Number.isFinite(currentUnit) ? Math.min(currentUnit, unit) : unit;
+    cube.style.setProperty('--unit', `${nextUnit}px`);
+    cube.style.setProperty('--cube-size', String(size));
+    for (const element of cube.querySelectorAll('.cubie')) {
+      const piece = pieces.find((candidate) => candidate.id === element.dataset.piece);
+      if (!piece) continue;
+      if (immediate) element.style.transition = 'none';
+      element.style.setProperty('--px', `${piece.x * nextUnit}px`);
+      element.style.setProperty('--py', `${-piece.y * nextUnit}px`);
+      element.style.setProperty('--pz', `${piece.z * nextUnit}px`);
+    }
   }
 
   function rotateVector(vector, axis, direction) {
@@ -306,6 +340,7 @@
     mode = 'levels';
     activeLevel = level;
     size = level.size;
+    zoom = .85;
     sizeSelect.value = String(size);
     history = [];
     redoStack = [];
@@ -430,6 +465,7 @@
 
   function setSize(nextSize) {
     size = nextSize;
+    zoom = .85;
     activeLevel = null;
     targetPattern = null;
     pieces = createPieces();
@@ -515,9 +551,24 @@
   });
 
   let pointerStart = null;
+  const activePointers = new Map();
+  let pinchStart = null;
   let gestureAnimating = false;
   stage.addEventListener('pointerdown', (event) => {
     if (gestureAnimating || event.target.closest('button, select, summary')) return;
+    stage.setPointerCapture(event.pointerId);
+    activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (activePointers.size === 2) {
+      if (pointerStart?.spec) renderCube();
+      pointerStart = null;
+      const [first, second] = [...activePointers.values()];
+      pinchStart = {
+        distance: Math.max(1, Math.hypot(second.x - first.x, second.y - first.y)),
+        zoom,
+      };
+      return;
+    }
+    if (activePointers.size > 2) return;
     const sticker = event.target.closest('.sticker');
     const cubieElement = sticker?.closest('.cubie');
     pointerStart = {
@@ -531,9 +582,18 @@
       isCubeGesture: Boolean(sticker && cubieElement),
       spec: null,
     };
-    stage.setPointerCapture(event.pointerId);
   });
   stage.addEventListener('pointermove', (event) => {
+    if (activePointers.has(event.pointerId)) {
+      activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
+    if (pinchStart && activePointers.size >= 2) {
+      const [first, second] = [...activePointers.values()];
+      const distance = Math.hypot(second.x - first.x, second.y - first.y);
+      zoom = Math.max(.5, Math.min(1.5, pinchStart.zoom * distance / pinchStart.distance));
+      updateCubeSizing(false, true);
+      return;
+    }
     if (!pointerStart || pointerStart.pointerId !== event.pointerId) return;
     const dx = event.clientX - pointerStart.x;
     const dy = event.clientY - pointerStart.y;
@@ -547,8 +607,16 @@
     yaw = pointerStart.yaw + dx * .65;
     pitch = Math.max(-65, Math.min(65, pointerStart.pitch - dy * .55));
     cube.style.transform = `rotateX(${pitch}deg) rotateY(${yaw}deg)`;
+    updateCubeSizing(true);
   });
   stage.addEventListener('pointerup', (event) => {
+    activePointers.delete(event.pointerId);
+    if (pinchStart) {
+      pinchStart = null;
+      pointerStart = null;
+      cube.querySelectorAll('.cubie').forEach((element) => { element.style.transition = ''; });
+      return;
+    }
     if (!pointerStart || pointerStart.pointerId !== event.pointerId) return;
     const dx = event.clientX - pointerStart.x;
     const dy = event.clientY - pointerStart.y;
@@ -564,10 +632,14 @@
     }
     pointerStart = null;
   });
-  stage.addEventListener('pointercancel', () => {
+  stage.addEventListener('pointercancel', (event) => {
     if (pointerStart?.spec) renderCube();
+    activePointers.delete(event.pointerId);
+    pinchStart = null;
     pointerStart = null;
+    cube.querySelectorAll('.cubie').forEach((element) => { element.style.transition = ''; });
   });
+  window.addEventListener('resize', () => updateCubeSizing());
 
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
